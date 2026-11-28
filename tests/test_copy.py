@@ -24,6 +24,16 @@ POST = """🚀 #APT LONG
 📈BingX— забрать $59за регистрацию с KYC"""
 
 
+PRO_POST = """🚀 Заходим ORDI long 25X
+
+Вход: по рынку
+Тейк: 2.668, 2.704, 2.807
+Стоп: 2.497
+
+Фиксируем 50% на первой цели, 25% на второй цели и 25% на оставшейся и после первой цели ставим стоп в без убыток
+Торгуем на BYBIT и BingX"""
+
+
 class Parse(unittest.TestCase):
     def setUp(self):
         self.b = importlib.import_module('brk20cx')
@@ -105,19 +115,46 @@ class Trade(unittest.TestCase):
             sl.set_dir(d)
         b.resolve = lambda base, ref: (('APTUSDT', 1.0, 0.3735), None)
         bot = b.Bot()
-        bot.on_signal(13099, POST, 1_795_000_000_000)
-        for k in ('iso', 'cross'):
-            self.assertEqual(len(bot.st[k]['positions']), 1)
-            p = bot.st[k]['positions'][0]
-            self.assertAlmostEqual(p['margin'], 100 * 5000 / 45010.76)
-        self.assertEqual(bot.st['iso']['positions'][0]['stop_kind'], 'ликвидация (раньше стопа канала)')
-        self.assertEqual(bot.st['cross']['positions'][0]['stop'], 0.3524)
-        bot.on_note(13110, '#APT а тут забрали два тейка, закрыл 50% позиции. Банк: 53045.96$', 1_795_000_100_000)
-        self.assertEqual(len(bot.st['iso']['positions'][0]['ctx']['notes']), 1)
-        self.assertEqual(bot.st['iso']['claimed'][-1][1], 53045.96)
+        bot.on_signal(13099, POST, 1_795_000_000_000, chan=b.CHANNEL_ID)          # пост старого канала -> только слот 6
+        self.assertEqual(len(bot.st['pro']['positions']), 0)
+        p = bot.st['cross']['positions'][0]
+        self.assertAlmostEqual(p['margin'], 100 * 5000 / 45010.76)
+        self.assertEqual(p['stop'], 0.3524)
+        bot.on_note(13110, '#APT а тут забрали два тейка, закрыл 50% позиции. Банк: 53045.96$', 1_795_000_100_000, chan=b.CHANNEL_ID)
+        self.assertEqual(len(bot.st['cross']['positions'][0]['ctx']['notes']), 1)
+        self.assertEqual(bot.st['cross']['claimed'][-1][1], 53045.96)
         self.assertTrue(os.path.exists(os.path.join(d, 'state_slot5.json')))
         self.assertTrue(os.path.exists(os.path.join(d, 'state_slot6.json')))
 
+    def test_pro_channel_post(self):
+        b = importlib.reload(importlib.import_module('brk20cx'))
+        d = tempfile.mkdtemp()
+        for sl in b.SLOTS.values():
+            sl.set_dir(d)
+        sig = b.parse_signal(PRO_POST)
+        self.assertEqual((sig['sym'], sig['side'], sig['lev']), ('ORDI', 1, 25))
+        self.assertEqual(sig['tps'], [2.668, 2.704, 2.807])
+        self.assertEqual(sig['stop'], 2.497)
+        self.assertEqual(sig['parts'], [0.5, 0.25, 0.25])
+        b.resolve = lambda base, ref: (('ORDIUSDT', 1.0, 2.64), None)
+        bot = b.Bot()
+        bot.on_signal(500, PRO_POST, 1_795_000_000_000, chan=b.CHANNEL_PRO)       # пост нового канала -> только слот 5
+        self.assertEqual(len(bot.st['cross']['positions']), 0)
+        p = bot.st['pro']['positions'][0]
+        self.assertEqual(p['parts'], [0.5, 0.25, 0.25])
+        self.assertEqual(p['lev'], 25)
+        self.assertAlmostEqual(p['margin'], 100.0)                                 # 10% от 1000$
+        self.assertEqual(p['stop'], 2.497)                                         # кросс: работает стоп канала
+        self.assertIsNone(p['liq'])
+        done, out, px = b.step_bar(p, 2.64, 2.67, 2.63, 2.66)                      # TP1 -> 50% и стоп в безубыток
+        self.assertFalse(done); self.assertEqual(p['hit'], 1); self.assertAlmostEqual(p['rem'], 0.5)
+        self.assertEqual(p['stop'], 2.64)
+        done, out, px = b.step_bar(p, 2.66, 2.71, 2.65, 2.70)
+        self.assertAlmostEqual(p['rem'], 0.25)
+        done, out, px = b.step_bar(p, 2.70, 2.81, 2.69, 2.80)
+        self.assertTrue(done); self.assertEqual(out, 'tp3')
+        bot.on_note(501, '🔲 ORDI. забрали первый тейк, зафиксировал 50% и остаток ушел в бу.', 1_795_000_100_000, chan=b.CHANNEL_PRO)
+        self.assertEqual(len(p['ctx']['notes']), 1)
 
 if __name__ == '__main__':
     unittest.main()
