@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-# CRYPTOX COPY PAPER BOT — слоты 5–6 терминала: бумажное копирование сигналов закрытого канала «CryptoX | ProTrading».
+# CRYPTOX COPY PAPER BOT — слоты 5–6 терминала: бумажное копирование сигналов каналов «CryptoX | ProTrading».
+# У пользователя ДВА канала с одинаковым названием, поэтому канал задаётся только номером (ID):
+#   slot5 «CRYPTOX PRO» — канал 1769559439 (с 28.11.2026; формат «Заходим ORDI long 25X / Тейк: a, b, c / Стоп: x /
+#         Фиксируем 50% на первой цели, 25% на второй…»), кросс-маржа как в канале, доли фиксации из поста, счёт 1000$;
+#   slot6 «CRYPTOX КРОСС» — канал 1184729372, как раньше.
 # Бот только ЧИТАЕТ канал вашим аккаунтом Telegram (сессия из tg.sh) и ведёт сделки на бумаге по правилам канала:
 #   вход по рынку в момент поста (цена Binance USDT-M), размер как у канала: «Входим на X$ / Банк Y$» (по умолчанию 10% банка),
 #   плечо из поста (первое число в «25-30x»), на первом тейке закрыть 50% и стоп в безубыток, остаток на втором тейке,
@@ -24,15 +28,20 @@ except ImportError:
 from slotlib import Slot
 
 BASE = 'https://fapi.binance.com'
-CHANNEL_ID = 1184729372
+CHANNEL_ID = 1184729372          # канал слота 6 (старый)
+CHANNEL_PRO = 1769559439         # канал слота 5 (с 28.11.2026)
 ENGINE = 'cryptox-copy-1'
+ENGINE_PRO = 'cryptox-pro-1'
 DIR = os.path.dirname(os.path.abspath(__file__))
 PRIV = os.path.join(DIR, 'tg_private')
 EQ0 = 100.0
 TAKER, MAKER, MMR = 0.0005, 0.0002, 0.005
 DEF_FRAC, DEF_LEV, MAXH = 0.10, 25, 14 * 24
-SLOTS = {'iso': Slot('slot5', 'CRYPTOX ИЗОЛ', DIR, eq0=EQ0, risk=DEF_FRAC, engine=ENGINE),
+SLOTS = {'pro': Slot('slot5', 'CRYPTOX PRO', DIR, eq0=1000.0, risk=DEF_FRAC, engine=ENGINE_PRO),
          'cross': Slot('slot6', 'CRYPTOX КРОСС', DIR, eq0=EQ0, risk=DEF_FRAC, engine=ENGINE)}
+CHAN = {'pro': CHANNEL_PRO, 'cross': CHANNEL_ID}        # слот -> канал
+MODE = {'pro': 'cross', 'cross': 'cross'}               # маржа слота (оба кросс, как в каналах)
+LOG = SLOTS['cross']
 H = 3600 * 1000
 
 
@@ -78,8 +87,14 @@ def parse_signal(text):
             frac = None
     if not tps:
         return None
+    parts = None                                   # «Фиксируем 50% на первой цели, 25% на второй и 25% на оставшейся»
+    fx = re.search(r'(?i)фиксиру\w*([^\n]*)', t)
+    if fx:
+        pc = [float(x) / 100 for x in re.findall(r'(\d+(?:[.,]\d+)?)\s*%', fx.group(1).replace(',', '.'))]
+        if pc and abs(sum(pc) - 1) < 0.02 and len(pc) <= len(tps[:3]):
+            parts = pc
     return {'sym': sym, 'side': side, 'lev': max(1, min(lev, 125)), 'tps': tps[:3], 'stop': stop, 'entry': entry,
-            'frac': frac, 'claimed_bank': _num(bank.group(1)) if bank else None}
+            'frac': frac, 'claimed_bank': _num(bank.group(1)) if bank else None, 'parts': parts}
 
 
 def claimed_bank(text):
@@ -108,7 +123,11 @@ def open_position(sig, price, now_ms, equity, mode):
         eff, kind = liq, 'ликвидация (раньше стопа канала)'
     notional = margin * lev
     dist = abs(price - eff) / price if eff is not None else 0.05
-    parts = [0.5, 0.5] if len(tps) >= 2 else [1.0]
+    pp = sig.get('parts')
+    if pp and len(tps) == len(sig['tps']) and len(pp) <= len(tps):
+        parts = list(pp)                           # доли фиксации из поста (все тейки ещё впереди)
+    else:
+        parts = [0.5, 0.5] if len(tps) >= 2 else [1.0]
     pos = {'sym': None, 'side': 'long' if s == 1 else 'short', 's': s, 'entry': price, 'entry_t': now_ms,
            'stop': eff, 'stop_kind': kind, 'chan_stop': stop, 'liq': liq if mode == 'iso' else None,
            'tps': tps[:len(parts)], 'parts': parts, 'hit': 0, 'tp': tps[0], 'rem': 1.0,
@@ -163,7 +182,7 @@ def _get(path, params, timeout=15):
             raise RuntimeError(f'HTTP {r.status_code} {r.text[:100]}')
         except Exception as e:
             if attempt == 2:
-                SLOTS['iso'].log(f'WARN {path} {params.get("symbol", "")}: {e}')
+                LOG.log(f'WARN {path} {params.get("symbol", "")}: {e}')
             time.sleep(2)
     return None
 
@@ -225,37 +244,43 @@ class Bot:
                              'roe': round(pnl / pos['margin'] * 100, 1) if pos['margin'] else 0,
                              'chan_notes': pos['ctx'].get('notes', [])[-6:]})
 
-    def on_signal(self, msg_id, text, t_ms, live=True):
-        with self.lock:
-            return self._on_signal(msg_id, text, t_ms, live)
+    @staticmethod
+    def keys(chan):
+        return [k for k in SLOTS if chan is None or CHAN[k] == chan]
 
-    def _on_signal(self, msg_id, text, t_ms, live=True):
+    def on_signal(self, msg_id, text, t_ms, live=True, chan=None):
+        with self.lock:
+            return self._on_signal(msg_id, text, t_ms, live, chan)
+
+    def _on_signal(self, msg_id, text, t_ms, live=True, chan=None):
         sig = parse_signal(text)
-        if not sig:
+        ks = self.keys(chan)
+        if not sig or not ks:
             return
         if not live:
-            for k in SLOTS:
+            for k in ks:
                 self.st[k]['skips'].append({'id': msg_id, 'sym': sig['sym'], 't': t_ms, 'why': 'пост вышел, пока бот был выключен'})
-            SLOTS['iso'].log(f"SKIP #{sig['sym']}: пост вышел, пока бот не работал — по старой цене не входим")
+                SLOTS[k].log(f"SKIP #{sig['sym']}: пост вышел, пока бот не работал — по старой цене не входим")
             return
         res, why = resolve(sig['sym'], sig['entry'] or sig['tps'][0])
         if not res:
-            for k in SLOTS:
+            for k in ks:
                 self.st[k]['skips'].append({'id': msg_id, 'sym': sig['sym'], 't': t_ms, 'why': why})
-            SLOTS['iso'].log(f"SKIP #{sig['sym']}: {why}")
+                SLOTS[k].log(f"SKIP #{sig['sym']}: {why}")
             return
         sym, f, px = res
         sig = dict(sig, tps=[x * f for x in sig['tps']], stop=sig['stop'] * f if sig['stop'] else None)
         if sig['claimed_bank']:
-            for k in SLOTS:
+            for k in ks:
                 self.st[k]['claimed'].append([t_ms, sig['claimed_bank']])
-        for k, sl in SLOTS.items():
+        for k in ks:
+            sl = SLOTS[k]
             st = self.st[k]
             if st.get('paused'):
                 sl.log(f'PAUSE: сигнал #{sig["sym"]} пропущен'); continue
             if any(p['sym'] == sym for p in st['positions']):
                 sl.log(f'SKIP {sym}: позиция уже открыта'); continue
-            pos, why = open_position(sig, px, t_ms, st['eq'], k)
+            pos, why = open_position(sig, px, t_ms, st['eq'], MODE[k])
             if not pos:
                 st['skips'].append({'id': msg_id, 'sym': sym, 't': t_ms, 'why': why}); sl.log(f'SKIP {sym}: {why}'); continue
             pos['sym'] = sym
@@ -264,26 +289,29 @@ class Bot:
                           'reason': f"пост канала #{msg_id}: {sig['sym']} {pos['side']} x{sig['lev']}, тейки "
                                     f"{' '.join(f'{x:.6g}' for x in sig['tps'])}, стоп "
                                     f"{stop_txt}; доля банка "
-                                    f"{(sig['frac'] or DEF_FRAC) * 100:.1f}%"}
+                                    f"{(sig['frac'] or DEF_FRAC) * 100:.1f}%; фиксация "
+                                    f"{'/'.join(f'{x * 100:.0f}%' for x in pos['parts'])}"}
             st['positions'].append(pos)
             sl.log(f"FILL {sym} {pos['side']} @ {px:.6g} | маржа {pos['margin']:.2f}$ x{pos['lev']} | "
                    f"тейки {' '.join(f'{x:.6g}' for x in pos['tps'])} | выход по {pos['stop_kind']} "
                    f"{pos['stop']:.6g}" if pos['stop'] else f"FILL {sym} {pos['side']} @ {px:.6g} | без стопа")
         self.save()
 
-    def on_note(self, msg_id, text, t_ms):
+    def on_note(self, msg_id, text, t_ms, chan=None):
         with self.lock:
-            return self._on_note(msg_id, text, t_ms)
+            return self._on_note(msg_id, text, t_ms, chan)
 
-    def _on_note(self, msg_id, text, t_ms):
+    def _on_note(self, msg_id, text, t_ms, chan=None):
+        ks = self.keys(chan)
         cb = claimed_bank(text)
         if cb:
-            for k in SLOTS:
+            for k in ks:
                 self.st[k]['claimed'].append([t_ms, cb])
         tags = {x.upper() for x in re.findall(r'#([A-Za-z0-9]{2,20})', text or '')}
+        tags |= {x.upper() for x in re.findall(r'(?m)^\W*([A-Z0-9]{2,15})\s*[.:,]', text or '')}   # «INJ. забрали первый тейк»
         if not tags:
             return
-        for k in SLOTS:
+        for k in ks:
             for p in self.st[k]['positions']:
                 if p['ctx'].get('base') in tags:
                     p['ctx']['notes'].append({'t': t_ms, 'text': text[:400]})
@@ -341,31 +369,35 @@ async def run():
     client = TelegramClient(dst[:-8], int(cfg['api_id']), cfg['api_hash'])
     await client.connect()
     if not await client.is_user_authorized():
-        SLOTS['iso'].log('нет входа в Telegram — один раз запустите на сервере: cd /root/brk20 && bash tg.sh')
+        LOG.log('нет входа в Telegram — один раз запустите на сервере: cd /root/brk20 && bash tg.sh')
         await client.disconnect(); await asyncio.sleep(600); return
     import brk20vip as VIP
     VIP.make_slot(DIR)
-    chan = vchan = None
+    ents = {}; vchan = None
     async for d in client.iter_dialogs():
-        if getattr(d.entity, 'id', None) == CHANNEL_ID:
-            chan = d.entity
-        if getattr(d.entity, 'id', None) == VIP.CHANNEL_ID:
+        i = getattr(d.entity, 'id', None)
+        if i in CHAN.values():
+            ents[i] = d.entity
+        if i == VIP.CHANNEL_ID:
             vchan = d.entity
-    if chan is None:
-        SLOTS['iso'].log('канал CryptoX | ProTrading не найден среди ваших подписок'); await asyncio.sleep(600); return
+    if not ents:
+        LOG.log('каналы CryptoX не найдены среди ваших подписок'); await asyncio.sleep(600); return
     bot = Bot()
-    last = bot.st['iso'].get('last_msg_id')
-    if last:                                    # что вышло, пока бот не работал: заметки сохраняем, по сигналам не входим
-        async for m in client.iter_messages(chan, min_id=last, reverse=True):
-            t = int(m.date.timestamp() * 1000)
-            if parse_signal(m.message):
-                bot.on_signal(m.id, m.message, t, live=(time.time() * 1000 - t) < 5 * 60000)
-            else:
-                bot.on_note(m.id, m.message, t)
-            bot.st['iso']['last_msg_id'] = m.id
-    else:
-        async for m in client.iter_messages(chan, limit=1):
-            bot.st['iso']['last_msg_id'] = m.id
+    for k, cid in CHAN.items():
+        if cid not in ents:
+            SLOTS[k].log(f'канал {cid} не найден среди ваших подписок — слот не торгует'); continue
+        st = bot.st[k]; last = st.get('last_msg_id')
+        if last:                                # что вышло, пока бот не работал: заметки сохраняем, по сигналам не входим
+            async for m in client.iter_messages(ents[cid], min_id=last, reverse=True):
+                t = int(m.date.timestamp() * 1000)
+                if parse_signal(m.message):
+                    bot.on_signal(m.id, m.message, t, live=(time.time() * 1000 - t) < 5 * 60000, chan=cid)
+                else:
+                    bot.on_note(m.id, m.message, t, chan=cid)
+                st['last_msg_id'] = m.id
+        else:
+            async for m in client.iter_messages(ents[cid], limit=1):
+                st['last_msg_id'] = m.id
     bot.save()
 
     def _price(sym):
@@ -396,26 +428,30 @@ async def run():
                 VIP.SLOT.log(f'ERROR пост #{m.id}: {e}')
     else:
         VIP.SLOT.log('ветка Vip CryptoX не найдена среди ваших подписок')
-    SLOTS['iso'].log(f'=== CRYPTOX COPY PAPER BOT стартовал | читаю канал | 2 счёта по {EQ0:.0f}$ (изол/кросс) | бумажный режим ===')
+    for k, cid in CHAN.items():
+        SLOTS[k].log(f'=== {SLOTS[k].name} COPY PAPER BOT стартовал | канал {cid} | счёт {SLOTS[k].eq0:.0f}$, кросс-маржа | '
+                     f'бумажный режим ===')
 
-    @client.on(events.NewMessage(chats=chan))
+    @client.on(events.NewMessage(chats=list(ents.values())))
     async def handler(ev):
-        m = ev.message; t = int(m.date.timestamp() * 1000)
+        m = ev.message; t = int(m.date.timestamp() * 1000); cid = ev.chat_id
+        cid = int(str(cid).replace('-100', '', 1)) if cid and cid < 0 else cid
         try:
             if parse_signal(m.message):
-                await asyncio.to_thread(bot.on_signal, m.id, m.message, t)
+                await asyncio.to_thread(bot.on_signal, m.id, m.message, t, True, cid)
             else:
-                await asyncio.to_thread(bot.on_note, m.id, m.message, t)
-            bot.st['iso']['last_msg_id'] = max(bot.st['iso'].get('last_msg_id') or 0, m.id)
+                await asyncio.to_thread(bot.on_note, m.id, m.message, t, cid)
+            for k in bot.keys(cid):
+                bot.st[k]['last_msg_id'] = max(bot.st[k].get('last_msg_id') or 0, m.id)
         except Exception as e:
-            SLOTS['iso'].log(f'ERROR сигнал #{m.id}: {e}')
+            LOG.log(f'ERROR сигнал #{m.id}: {e}')
 
     async def loop():
         while True:
             try:
                 await asyncio.to_thread(bot.manage)
             except Exception as e:
-                SLOTS['iso'].log(f'ERROR manage: {e}')
+                LOG.log(f'ERROR manage: {e}')
             if vbot is not None:
                 try:
                     await asyncio.to_thread(vbot.manage)
@@ -433,5 +469,5 @@ if __name__ == '__main__':
         try:
             asyncio.run(run())
         except Exception as e:
-            SLOTS['iso'].log(f'ERROR: {e} — перезапуск через 60 с')
+            LOG.log(f'ERROR: {e} — перезапуск через 60 с')
         time.sleep(60)
