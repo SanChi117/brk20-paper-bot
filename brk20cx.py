@@ -11,6 +11,7 @@
 # Два счёта по 100$, как старт марафона канала:
 #   slot5 — изолированная маржа: если стоп канала дальше цены ликвидации, позицию закрывает ликвидация (минус вся маржа);
 #   slot6 — кросс-маржа: ликвидации нет, работает стоп канала (сигналы «стоп пока не ставлю» держатся до тейка или 14 дней).
+# (Слот 8 «Vip CryptoX» снят 29.11.2026.)
 # Всё, что канал пишет потом о сделке («взяли тейк», «вышли по стопу») и его «Банк: …$», сохраняется для сравнения.
 # Режим БУМАЖНЫЙ: ордеров на бирже нет.
 import asyncio
@@ -371,15 +372,11 @@ async def run():
     if not await client.is_user_authorized():
         LOG.log('нет входа в Telegram — один раз запустите на сервере: cd /root/brk20 && bash tg.sh')
         await client.disconnect(); await asyncio.sleep(600); return
-    import brk20vip as VIP
-    VIP.make_slot(DIR)
-    ents = {}; vchan = None
+    ents = {}
     async for d in client.iter_dialogs():
         i = getattr(d.entity, 'id', None)
         if i in CHAN.values():
             ents[i] = d.entity
-        if i == VIP.CHANNEL_ID:
-            vchan = d.entity
     if not ents:
         LOG.log('каналы CryptoX не найдены среди ваших подписок'); await asyncio.sleep(600); return
     bot = Bot()
@@ -400,34 +397,6 @@ async def run():
                 st['last_msg_id'] = m.id
     bot.save()
 
-    def _price(sym):
-        js = _get('/fapi/v1/ticker/price', {'symbol': sym})
-        return float(js['price']) if js else None
-    vbot = None
-    if vchan is not None:
-        vbot = VIP.VipBot(resolve, klines_1m, _price)
-        vlast = vbot.st.get('last_msg_id')
-        if vlast:
-            async for m in client.iter_messages(vchan, min_id=vlast, reverse=True):
-                t = int(m.date.timestamp() * 1000)
-                await asyncio.to_thread(vbot.on_post, m.id, m.message, t, (time.time() * 1000 - t) < 5 * 60000)
-                vbot.st['last_msg_id'] = m.id
-        else:
-            async for m in client.iter_messages(vchan, limit=1):
-                vbot.st['last_msg_id'] = m.id
-        vbot.save()
-        VIP.SLOT.log('=== VIP CRYPTOX COPY PAPER BOT стартовал | читаю ветку Vip CryptoX | счёт 1000$, кросс-маржа, плечи и размер из поста ===')
-
-        @client.on(events.NewMessage(chats=vchan))
-        async def vhandler(ev):
-            m = ev.message; t = int(m.date.timestamp() * 1000)
-            try:
-                await asyncio.to_thread(vbot.on_post, m.id, m.message, t)
-                vbot.st['last_msg_id'] = max(vbot.st.get('last_msg_id') or 0, m.id)
-            except Exception as e:
-                VIP.SLOT.log(f'ERROR пост #{m.id}: {e}')
-    else:
-        VIP.SLOT.log('ветка Vip CryptoX не найдена среди ваших подписок')
     for k, cid in CHAN.items():
         SLOTS[k].log(f'=== {SLOTS[k].name} COPY PAPER BOT стартовал | канал {cid} | счёт {SLOTS[k].eq0:.0f}$, кросс-маржа | '
                      f'бумажный режим ===')
@@ -452,11 +421,6 @@ async def run():
                 await asyncio.to_thread(bot.manage)
             except Exception as e:
                 LOG.log(f'ERROR manage: {e}')
-            if vbot is not None:
-                try:
-                    await asyncio.to_thread(vbot.manage)
-                except Exception as e:
-                    VIP.SLOT.log(f'ERROR manage: {e}')
             await asyncio.sleep(30)
 
     task = asyncio.ensure_future(loop())
