@@ -104,7 +104,7 @@ def collect(dirs, cm, add_frac, min_stop=0.0, **kw):
                 if not r:
                     continue
                 i = e['i']
-                r.update(sym=s, s=e['s'], sc=e['sc'], ti=int(d['t'][i]), grp=('A' if dd == DIRS[0] else 'B'),
+                r.update(sym=s, s=e['s'], sc=e['sc'], ti=int(d['t'][i]), lvl=float(e['lvl']), atr=float(e['a']), grp=('A' if dd == DIRS[0] else 'B'),
                          dtr=dt[i] * e['s'] if dt[i] == dt[i] else 0.0, rv=rv_ratio(d['c'], i), rsi=float(rs[i]), rsi_d=float(rs[i] - rse[i]) * e['s'])
                 out.append(r)
     return out, rets
