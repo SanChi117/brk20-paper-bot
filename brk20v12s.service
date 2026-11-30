@@ -1,0 +1,16 @@
+[Unit]
+Description=V1.2 strength paper bot (slot 10: V1.2 without thin-flow breakouts)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/brk20
+ExecStart=/usr/bin/python3 /root/brk20/brk20v12s.py
+Restart=always
+RestartSec=30
+StandardOutput=append:/root/brk20/stdout_slot10.log
+StandardError=append:/root/brk20/stdout_slot10.log
+
+[Install]
+WantedBy=multi-user.target
