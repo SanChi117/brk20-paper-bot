@@ -54,6 +54,10 @@ LIVE = {
               'journal': os.path.join(DIR, 'journal_slot6.log'),
               'control': os.path.join(DIR, 'control_slot6.json'),
               'side': 'both', 'eq0': 100.0},
+    'slot11': {'state': os.path.join(DIR, 'state_slot11.json'),
+               'journal': os.path.join(DIR, 'journal_slot11.log'),
+               'control': os.path.join(DIR, 'control_slot11.json'),
+               'side': 'long', 'eq0': 500.0},
     'slot7': {'state': os.path.join(DIR, 'state_slot7.json'),
               'journal': os.path.join(DIR, 'journal_slot7.log'),
               'control': os.path.join(DIR, 'control_slot7.json'),
@@ -92,6 +96,8 @@ BT_REF = {
     'slot4': {'n': 301, 'wr': 56.0, 'pf': 1.48, 'avg_r': 0.21, 'src': 'все листинги USDT-M 2020 – май 2026'},
     'slot5': {'n': 0, 'wr': None, 'pf': None, 'avg_r': None, 'src': 'канал 1769559439: истории ещё нет — нужен экспорт канала'},
     'slot6': {'n': 1807, 'wr': 78.0, 'pf': 0.61, 'avg_r': -0.071, 'src': 'сигналы канала 03.2024 – 11.2026 по свечам Binance'},
+    'slot11': {'n': 971, 'wr': 37.0, 'pf': 1.29, 'avg_r': None,
+               'src': 'П1 «наполнение» + пробой, все USDT-M 12.2024–12.2026: ср. +3.1% / +2.3% на сделку (обучение / проверка)'},
     'slot7': {'n': 6146, 'wr': 59.5, 'pf': 1.9, 'avg_r': 1.09,
               'src': '2023 – окт 2026; R = доходность сделки в %; июнь–окт 2026 слабее (+0.5…+0.8% на сделку)'},
 }
@@ -131,6 +137,13 @@ STRATEGIES = [
      'status': 'forward-gate', 'risk': '10% банка маржой', 'pool': 0,
      'desc': 'То же, что слот 5, но кросс-маржа: позицию держит весь счёт, работает стоп канала; сигналы без стопа держатся '
              'до тейка или 14 дней. Старт 100$.'},
+    {'id': 'slot11', 'name': 'НАПОЛНЕНИЕ', 'kind': 'Датчик «наполнения» по всем USDT-M (раз в 6 ч) + лонг на пробое 72-ч максимума',
+     'status': 'forward-gate', 'risk': '2% счёта на сделку, до 5 позиций', 'pool': 0,
+     'desc': 'Ищет монеты, в которые набиваются позиции: открытый интерес за 3–7 дней растёт, а цена стоит, агрессор больше '
+             'продаёт, топы меньше в лонгах — копится топливо для выноса шортов. Такая монета 48 ч в списке; если час '
+             'закрылся выше максимума 72 ч — лонг, стоп на середине диапазона, трейлинг 15% от лучшего закрытия, до 72 ч. '
+             'Если первым пробит минимум — монета снимается. История 12.2024–12.2026 (p2/pumps): проверочный год PF 1.26, '
+             'но на первом году случайные пробои работали так же — решает форвард. Счёт 500$.'},
     {'id': 'slot7', 'name': 'СОБЫТИЯ', 'kind': 'Метка мониторинга Binance (шорт 24 ч) + листинг Upbit (шорт 3 дня) + отскок после пролива (лонг 1 ч)',
      'status': 'forward-gate', 'risk': '5% / 20% капитала на сделку', 'pool': 53,
      'desc': 'Шорт монет, на которые Binance вешает метку мониторинга: через 5 минут после объявления, выход через сутки, '
@@ -154,6 +167,11 @@ def pool_of(strat):
         st = load_state(LIVE[strat]['state']) or {}
         syms = [p['sym'] for p in st.get('positions', [])] + [t['sym'] for t in st.get('trades', [])[-20:]]
         return list(dict.fromkeys(syms))
+    if strat == 'slot11':
+        st = load_state(LIVE[strat]['state']) or {}
+        syms = [p['sym'] for p in st.get('positions', [])] + [w['sym'] for w in st.get('watch', [])]
+        syms += [t['sym'] for t in st.get('trades', [])[-20:]]
+        return list(dict.fromkeys(syms))
     if strat == 'slot7':
         st = load_state(LIVE[strat]['state']) or {}
         extra = [p['sym'] for p in st.get('positions', [])] + [t['sym'] for t in st.get('trades', [])[-20:]]
@@ -162,7 +180,7 @@ def pool_of(strat):
 
 def allowed_syms():
     out = set(SYMS) | set(POOL54)
-    for k in ('slot4', 'slot7') + COPY_SLOTS:
+    for k in ('slot4', 'slot7', 'slot11') + COPY_SLOTS:
         out |= set(pool_of(k))
     out |= {p['sym'] for p in manual_book().get('positions', [])}
     return out

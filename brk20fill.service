@@ -1,0 +1,16 @@
+[Unit]
+Description=Fill paper bot (slot 11: OI build-up then 72h breakout long)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/brk20
+ExecStart=/usr/bin/python3 /root/brk20/brk20fill.py
+Restart=always
+RestartSec=30
+StandardOutput=append:/root/brk20/stdout_slot11.log
+StandardError=append:/root/brk20/stdout_slot11.log
+
+[Install]
+WantedBy=multi-user.target
