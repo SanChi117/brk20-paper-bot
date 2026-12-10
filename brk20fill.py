@@ -5,7 +5,7 @@
 # 12.2024–11.2025, на 12.2025–12.2026: памп ≥ +50% за 48 ч после 9.3% сигналов против 0.74% обычно).
 # Монета в списке 48 ч. Если часовая свеча закрылась выше максимума 72 ч до сигнала — лонг на открытии следующего часа;
 # если сначала закрылась ниже минимума — монета снимается (шорты на истории в минусе). Стоп — середина 72-ч диапазона,
-# выход: закрытие часа ниже лучшего закрытия на 15%, или через 72 ч. Риск 2% счёта, номинал ≤ 20× счёта, до 5 позиций.
+# выход: закрытие часа ниже лучшего закрытия на 15% (после +30% — на 7%), или через 72 ч. Риск 2% счёта, номинал ≤ 20× счёта, до 5 позиций.
 # Издержки 0.15% на сторону (мелкие монеты). Режим БУМАЖНЫЙ: ордеров на бирже нет.
 import json
 import math
@@ -26,6 +26,7 @@ EQ0, RISK, MAXPOS, MAXLEV = 500.0, 0.02, 5, 20.0
 COST = 0.0015
 H = 3600 * 1000
 WATCH_H, HOLD_H, TRAIL = 48, 72, 0.15
+TIGHT_AT, TIGHT_TRAIL = 0.30, 0.07     # после +30% лучшего закрытия трейлинг сужается до 7% (p2/pumps/fix.py, вариант Ф3)
 SLOT = Slot('slot11', 'НАПОЛНЕНИЕ', DIR, eq0=EQ0, risk=RISK, engine=ENGINE)
 MODEL = json.load(open(os.path.join(DIR, 'fill_model.json')))
 
@@ -77,7 +78,8 @@ def step_position(pos, bar):
     if l <= pos['stop']:
         return True, min(o, pos['stop']), 'stop'
     pos['best'] = max(pos['best'], c)
-    if c < pos['best'] * (1 - TRAIL):
+    tr = TIGHT_TRAIL if pos['best'] >= pos['entry'] * (1 + TIGHT_AT) else TRAIL
+    if c < pos['best'] * (1 - tr):
         return True, c, 'trail'
     if t + H >= pos['entry_t'] + HOLD_H * H:
         return True, c, 'time'
@@ -213,7 +215,7 @@ def step_watch(st, now):
                'ctx': {'reason': f"наполнение (счёт {w['score']}), пробой максимума 72 ч {w['hi']:.6g}", 'f': w['f']}}
         st['positions'].append(pos)
         SLOT.log(f"FILL {w['sym']} лонг @ {px:.6g} | {notional:.2f}$ | стоп {stop:.6g} ({(px - stop) / px * 100:.1f}%) | "
-                 f"трейл 15%, выход через 72 ч")
+                 f"трейл 15% (после +30% — 7%), выход через 72 ч")
     st['watch'] = keep
 
 

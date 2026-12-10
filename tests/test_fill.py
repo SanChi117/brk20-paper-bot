@@ -49,6 +49,15 @@ class TestFill(unittest.TestCase):
         pos = {'entry': 100.0, 'stop': 80.0, 'best': 100.0, 'entry_t': 0}
         self.assertEqual(F.step_position(pos, (71 * H, 100, 101, 99, 100))[2], 'time')
 
+    def test_tight_trail_after_30pct(self):
+        pos = {'entry': 100.0, 'stop': 80.0, 'best': 100.0, 'entry_t': 0}
+        self.assertFalse(F.step_position(pos, (0, 100, 135, 100, 132))[0])        # лучший +32% -> трейл 7%
+        done, px, why = F.step_position(pos, (H, 132, 133, 120, 122))           # 122 < 132·0.93 = 122.76
+        self.assertTrue(done); self.assertEqual(why, 'trail')
+        pos = {'entry': 100.0, 'stop': 80.0, 'best': 100.0, 'entry_t': 0}
+        self.assertFalse(F.step_position(pos, (0, 100, 126, 100, 125))[0])        # +25% -> ещё 15%
+        self.assertFalse(F.step_position(pos, (H, 125, 126, 115, 116))[0])        # 116 > 125·0.85 = 106.25
+
     def test_size(self):
         self.assertAlmostEqual(F.size(500, 100, 75), 500 * 0.02 / 0.25)
         self.assertAlmostEqual(F.size(500, 100, 99.99), 500 * 20)
