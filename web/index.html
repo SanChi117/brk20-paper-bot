@@ -323,6 +323,7 @@
         <button class="ib" id="btn-ind" title="Уровни стратегии на графике (вход, канал, EMA20, P0)">Уровни</button>
         <button class="ib" id="btn-both" title="Обе границы канала (для BRK-20)">Канал</button>
         <button class="ib" id="btn-vol" title="Объём под графиком">Объём</button>
+        <button class="ib" id="btn-closed" title="Закрытые сделки на графике: вход, выход и результат">Сделки</button>
         <button class="ib" id="btn-2tf" title="Второй график этой монеты на другом таймфрейме">2 ТФ</button>
         <span style="flex:1"></span>
         <button class="ib" id="btn-recenter" title="К актуальной цене (вернуть масштаб)">⟳ К цене</button>
@@ -685,7 +686,10 @@ async function loadIndicator(){
 }
 $('btn-ind').onclick = () => { IND_ON = !IND_ON; localStorage.setItem('brk-ind', IND_ON ? '1' : '0'); loadIndicator(); };
 $('btn-both').onclick = () => { BOTH_ON = !BOTH_ON; localStorage.setItem('brk-both', BOTH_ON ? '1' : '0'); loadIndicator(); };
-$('btn-vol').onclick = () => { VOL_ON = !VOL_ON; localStorage.setItem('brk-vol', VOL_ON ? '1' : '0'); $('btn-vol').classList.toggle('act', VOL_ON); setVolData(); };
+$('btn-vol').onclick = () => { VOL_ON = !VOL_ON; localStorage.setItem('brk-vol', VOL_ON ? '1' : '0'); $('btn-vol').classList.toggle('act', VOL_ON);
+let CLOSED_ON = localStorage.getItem('brk-closed') !== '0';
+$('btn-closed').onclick = () => { CLOSED_ON = !CLOSED_ON; localStorage.setItem('brk-closed', CLOSED_ON ? '1' : '0'); $('btn-closed').classList.toggle('act', CLOSED_ON); loadChart(); };
+$('btn-closed').classList.toggle('act', CLOSED_ON); setVolData(); };
 $('btn-vol').classList.toggle('act', VOL_ON);
 
 // ---------- загрузка графика ----------
@@ -725,12 +729,42 @@ async function loadChart(mode){
       addLine(p.stop, css('--red'), LW.LineStyle.Dotted);
     }
   }
-  renderDrawings(); candles.setMarkers(chartMarkers);
+  renderDrawings(); drawClosedTrades();
+  chartMarkers.sort((a, b) => a.time - b.time); candles.setMarkers(chartMarkers);
   loadedKey = key;
   if (wantRecenter) { recenter(); wantRecenter = false; }
   else if (keep) { const sh = candleData.length - prevLen; chart.timeScale().setVisibleLogicalRange({ from: keep.from + sh, to: keep.to + sh }); }
   updateOBadges(); legend();
   loadIndicator();
+}
+// закрытые сделки на графике: стрелка входа, кружок выхода с результатом и пунктир «вход → выход»
+function drawClosedTrades(){
+  if (!CLOSED_ON || !STATE || !barTimes.length) return;
+  const first = barTimes[0], end = barTimes[barTimes.length - 1] + TFMS[TF] / 1000;
+  const M = STATE.manual || {trades: []};
+  const list = (STATE.trades || []).filter(t => t.sym === SYM && t.entry_t && t.exit_t && t.out !== 'manual')
+    .map(t => ({ id: '#' + (t.id ?? ''), side: t.side || STATE.side, entry: t.entry, exit: t.exit, te: t.entry_t, tx: t.exit_t, usd: t.r_usd, r: t.r }))
+    .concat((M.trades || []).filter(t => t.sym === SYM && t.entry_t && t.exit_t)
+    .map(t => ({ id: '✋' + t.id, side: t.side, entry: t.entry, exit: t.exit, te: t.entry_t, tx: t.exit_t, usd: t.pnl_usd, r: null })))
+    .slice(-40);
+  for (const t of list){
+    const te = t.te / 1000, tx = t.tx / 1000;
+    if (tx < first || te > end) continue;
+    const t1 = nearestTime(Math.max(te, first)), t2 = nearestTime(Math.min(tx, end));
+    if (t1 == null || t2 == null) continue;
+    const sh = t.side === 'short', win = (t.usd || 0) > 0, col = win ? css('--green') : css('--red');
+    if (te >= first)
+      chartMarkers.push({ time: t1, position: sh ? 'aboveBar' : 'belowBar', color: sh ? css('--red') : css('--green'),
+                          shape: sh ? 'arrowDown' : 'arrowUp', text: t.id });
+    if (tx <= end)
+      chartMarkers.push({ time: t2, position: sh ? 'belowBar' : 'aboveBar', color: col, shape: 'circle',
+                          text: (t.r != null ? sgn(t.r) + 'R ' : '') + sgn(t.usd || 0) + '$' });
+    if (t1 !== t2 && t.entry && t.exit){
+      const ls = chart.addLineSeries({ color: col, lineWidth: 1, lineStyle: LW.LineStyle.Dashed, priceLineVisible: false,
+                                       lastValueVisible: false, crosshairMarkerVisible: false });
+      ls.setData([{ time: t1, value: t.entry }, { time: t2, value: t.exit }]); drawSeries.push(ls);
+    }
+  }
 }
 function recenter(){
   chart.priceScale('right').applyOptions({ autoScale:true });   // ручной масштаб цены сбрасываем — иначе новая монета «уезжает» за экран
