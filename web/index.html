@@ -686,10 +686,10 @@ async function loadIndicator(){
 }
 $('btn-ind').onclick = () => { IND_ON = !IND_ON; localStorage.setItem('brk-ind', IND_ON ? '1' : '0'); loadIndicator(); };
 $('btn-both').onclick = () => { BOTH_ON = !BOTH_ON; localStorage.setItem('brk-both', BOTH_ON ? '1' : '0'); loadIndicator(); };
-$('btn-vol').onclick = () => { VOL_ON = !VOL_ON; localStorage.setItem('brk-vol', VOL_ON ? '1' : '0'); $('btn-vol').classList.toggle('act', VOL_ON);
+$('btn-vol').onclick = () => { VOL_ON = !VOL_ON; localStorage.setItem('brk-vol', VOL_ON ? '1' : '0'); $('btn-vol').classList.toggle('act', VOL_ON); setVolData(); };
 let CLOSED_ON = localStorage.getItem('brk-closed') !== '0';
 $('btn-closed').onclick = () => { CLOSED_ON = !CLOSED_ON; localStorage.setItem('brk-closed', CLOSED_ON ? '1' : '0'); $('btn-closed').classList.toggle('act', CLOSED_ON); loadChart(); };
-$('btn-closed').classList.toggle('act', CLOSED_ON); setVolData(); };
+$('btn-closed').classList.toggle('act', CLOSED_ON);
 $('btn-vol').classList.toggle('act', VOL_ON);
 
 // ---------- загрузка графика ----------
