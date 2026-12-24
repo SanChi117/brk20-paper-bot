@@ -54,6 +54,10 @@ LIVE = {
               'journal': os.path.join(DIR, 'journal_slot6.log'),
               'control': os.path.join(DIR, 'control_slot6.json'),
               'side': 'both', 'eq0': 100.0},
+    'slot12': {'state': os.path.join(DIR, 'state_slot12.json'),
+               'journal': os.path.join(DIR, 'journal_slot12.log'),
+               'control': os.path.join(DIR, 'control_slot12.json'),
+               'side': 'short', 'eq0': 1000.0},
     'slot11': {'state': os.path.join(DIR, 'state_slot11.json'),
                'journal': os.path.join(DIR, 'journal_slot11.log'),
                'control': os.path.join(DIR, 'control_slot11.json'),
@@ -96,6 +100,8 @@ BT_REF = {
     'slot4': {'n': 301, 'wr': 56.0, 'pf': 1.48, 'avg_r': 0.21, 'src': 'все листинги USDT-M 2020 – май 2026'},
     'slot5': {'n': 0, 'wr': None, 'pf': None, 'avg_r': None, 'src': 'канал 1769559439: истории ещё нет — нужен экспорт канала'},
     'slot6': {'n': 1807, 'wr': 78.0, 'pf': 0.61, 'avg_r': -0.071, 'src': 'сигналы канала 03.2024 – 11.2026 по свечам Binance'},
+    'slot12': {'n': 283, 'wr': 62.0, 'pf': 1.70, 'avg_r': None,
+               'src': 'Шорт за 7 дн. до разлока ≥5% обращения (DeFiLlama), 06.2024–12.2026: +3.8% / +3.7% на сделку (обучение / проверка)'},
     'slot11': {'n': 971, 'wr': 37.0, 'pf': 1.29, 'avg_r': None,
                'src': 'П1 «наполнение» + пробой, все USDT-M 12.2024–12.2026: ср. +3.1% / +2.3% на сделку (обучение / проверка)'},
     'slot7': {'n': 6146, 'wr': 59.5, 'pf': 1.9, 'avg_r': 1.09,
@@ -137,6 +143,13 @@ STRATEGIES = [
      'status': 'forward-gate', 'risk': '10% банка маржой', 'pool': 0,
      'desc': 'То же, что слот 5, но кросс-маржа: позицию держит весь счёт, работает стоп канала; сигналы без стопа держатся '
              'до тейка или 14 дней. Старт 100$.'},
+    {'id': 'slot12', 'name': 'РАЗЛОКИ', 'kind': 'Шорт за 7 дней до крупного разлока токенов (DeFiLlama), выход на следующий день после',
+     'status': 'forward-gate', 'risk': '2% счёта на сделку (стоп +25%), до 10 позиций', 'pool': 0,
+     'desc': 'Раз в сутки бот читает открытые графики разблокировок DeFiLlama. Если у монеты с фьючерсом Binance через 7 дней '
+             'одномоментно разблокируется ≥5% уже обращающихся монет (команда, инвесторы, фонды), он шортит сразу и выходит '
+             'на открытии дня после разлока. История 06.2024–12.2026 (p2/unlocks): 283 сделки, +3.8% / +3.7% на сделку, '
+             'PF 1.70 в оба периода, случайный шорт тех же монет PF ≈ 1.1. Порог 5% выбран из 4 проверенных — решает форвард. '
+             'Фандинг не учтён. Счёт 1000$.'},
     {'id': 'slot11', 'name': 'НАПОЛНЕНИЕ', 'kind': 'Датчик «наполнения» по всем USDT-M (раз в 6 ч) + лонг на пробое 72-ч максимума',
      'status': 'forward-gate', 'risk': '2% счёта на сделку, до 5 позиций', 'pool': 0,
      'desc': 'Ищет монеты, в которые набиваются позиции: открытый интерес за 3–7 дней растёт, а цена стоит, агрессор больше '
@@ -167,6 +180,10 @@ def pool_of(strat):
         st = load_state(LIVE[strat]['state']) or {}
         syms = [p['sym'] for p in st.get('positions', [])] + [t['sym'] for t in st.get('trades', [])[-20:]]
         return list(dict.fromkeys(syms))
+    if strat == 'slot12':
+        st = load_state(LIVE[strat]['state']) or {}
+        syms = [p['sym'] for p in st.get('positions', [])] + [t['sym'] for t in st.get('trades', [])[-20:]]
+        return list(dict.fromkeys(syms))
     if strat == 'slot11':
         st = load_state(LIVE[strat]['state']) or {}
         syms = [p['sym'] for p in st.get('positions', [])] + [w['sym'] for w in st.get('watch', [])]
@@ -180,7 +197,7 @@ def pool_of(strat):
 
 def allowed_syms():
     out = set(SYMS) | set(POOL54)
-    for k in ('slot4', 'slot7', 'slot11') + COPY_SLOTS:
+    for k in ('slot4', 'slot7', 'slot11', 'slot12') + COPY_SLOTS:
         out |= set(pool_of(k))
     out |= {p['sym'] for p in manual_book().get('positions', [])}
     return out
