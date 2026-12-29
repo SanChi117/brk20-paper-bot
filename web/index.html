@@ -165,6 +165,9 @@
   #petmini { position:fixed; right:14px; bottom:14px; z-index:30; transform:scale(.45); transform-origin:bottom right; cursor:pointer; opacity:.92; }
   html[data-view="v-sum"] #petmini, html.nopet #petmini { display:none; }
 
+  /* талисман пока скрыт — вернём новым */
+  .pet-box, #petmini, #btn-pet { display:none !important; } .sum-hero { grid-template-columns:1fr; }
+
   /* мобильная версия */
   @media (max-width: 860px) {
     body { padding-left:0; padding-bottom:62px; overflow:auto; }
