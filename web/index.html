@@ -200,6 +200,27 @@
     .ev .ours { grid-column:1 / -1; justify-self:start; } .fbar input[type=search] { min-width:0; flex:1; }
   }
 
+
+  /* аналитика */
+  .recs { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px; }
+  .rec { padding:12px 14px; display:flex; gap:12px; align-items:flex-start; }
+  .rec i { width:10px; height:10px; border-radius:50%; margin-top:4px; flex:none; }
+  .rec.ok i { background:var(--green); box-shadow:0 0 10px var(--green); } .rec.bad i { background:var(--red); box-shadow:0 0 10px var(--red); }
+  .rec.warn i { background:var(--amber); } .rec.wait i { background:var(--dim2); }
+  .rec b { display:block; margin-bottom:3px; } .rec span { color:var(--dim); font-size:12px; line-height:1.45; }
+  .atab td.v { white-space:normal; min-width:180px; }
+  .lvl { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+  .lvl.ok { background:var(--green); } .lvl.bad { background:var(--red); } .lvl.warn { background:var(--amber); } .lvl.wait { background:var(--dim2); }
+  .ccards { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:10px; }
+  .ccard { padding:12px 14px; display:flex; flex-direction:column; gap:6px; }
+  .ccard .nm { font-weight:800; letter-spacing:.5px; display:flex; align-items:center; gap:6px; }
+  .ccard .mt { display:flex; gap:12px; color:var(--dim); font-size:11px; flex-wrap:wrap; } .ccard .mt b { color:var(--txt); }
+  .ccard .vd { font-size:12px; color:var(--dim); line-height:1.4; }
+  .idea { display:grid; grid-template-columns:110px 150px 90px minmax(0,1fr) repeat(3, 64px); gap:10px; padding:8px 14px; border-bottom:1px solid var(--border); align-items:center; font-size:12px; }
+  .idea:last-child { border-bottom:none; } .idea .r { text-align:right; font-weight:700; } .idea a { color:var(--dim); text-decoration:none; } .idea a:hover { color:var(--accent); }
+  .idea .ttl { color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  @media (max-width: 860px) { .idea { grid-template-columns:1fr 1fr 1fr; } .idea .ttl, .idea .hz4 { display:none; } }
+
   /* талисман пока скрыт — вернём новым */
   .pet-box, #petmini, #btn-pet { display:none !important; } .sum-hero { grid-template-columns:1fr; }
 
@@ -456,7 +477,7 @@
   <button data-go="v-strat"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></svg>Стратегии</button>
   <button data-go="v-cal"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Календарь</button>
   <button data-go="v-news"><svg viewBox="0 0 24 24"><path d="M5 5h11v14H7a2 2 0 0 1-2-2z"/><path d="M16 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/></svg>Новости</button>
-  <button data-go="v-ana" class="soon"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-3 11v3h6v-3a6 6 0 0 0-3-11z"/><path d="M10 21h4"/></svg>Аналитика</button>
+  <button data-go="v-ana"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-3 11v3h6v-3a6 6 0 0 0-3-11z"/><path d="M10 21h4"/></svg>Аналитика</button>
   <span class="sp"></span>
   <button class="opt" id="btn-pet" title="Показать или скрыть талисман"><svg viewBox="0 0 24 24"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/></svg>Искра</button>
   <button data-go="v-admin"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Настройки</button>
@@ -546,12 +567,23 @@
   </div>
   <div class="panel news" id="news-list"></div>
 </div></div>
-<div class="view" id="v-ana"><div class="wrap"><div class="panel soon-card">
-  <h2>Аналитика — скоро</h2>
-  <p>Торговые идеи из сообществ ложатся на реальный график, терминал сам отслеживает, чем они закончились, и копит статистику:
-     какие источники и сетапы реально работают. Там же — фоновая перепроверка наших стратегий раз в неделю. Только рекомендации,
-     в торговлю ничего не вмешивается.</p>
-</div></div></div>
+<div class="view" id="v-ana"><div class="wrap">
+  <div class="fbar">
+    <div class="seg" id="ana-h"><button data-h="h4">4 часа</button><button data-h="h24" class="act">24 часа</button><button data-h="h72">72 часа</button></div>
+    <span class="muted">результат идеи сверх BTC за выбранный срок</span>
+    <span class="muted" id="ana-ts" style="margin-left:auto"></span>
+  </div>
+  <div class="sec-h" style="margin-top:4px">Рекомендации</div>
+  <div class="recs" id="ana-recs"></div>
+  <div class="sec-h">Источники идей</div>
+  <div class="panel"><div class="scroll"><table class="atab" id="ana-src"></table></div></div>
+  <div class="sec-h">Условия рынка</div>
+  <div class="panel"><div class="scroll"><table class="atab" id="ana-reg"></table></div></div>
+  <div class="sec-h">Форма слотов (калибровка)</div>
+  <div class="ccards" id="ana-cal"></div>
+  <div class="sec-h">Последние идеи</div>
+  <div class="panel" id="ana-ideas"></div>
+</div></div>
 <div id="petmini" title="Сводка"></div>
 
 <!-- ===================== ТЕРМИНАЛ ===================== -->
@@ -1634,6 +1666,7 @@ function markSide(v){
   if (v === 'v-sum') { loadSummary(); loadCal(); }
   if (v === 'v-cal') loadCal();
   if (v === 'v-news') loadNews();
+  if (v === 'v-ana') loadAna();
 }
 
 function spark(curve, eq0){
@@ -1755,6 +1788,45 @@ async function loadNews(){ try { NEWS = await api('/api/news'); } catch(e) { ret
 document.querySelectorAll('#news-f button').forEach(b => b.onclick = () => { document.querySelectorAll('#news-f button').forEach(x => x.classList.remove('act')); b.classList.add('act'); NEWS_F = b.dataset.f; renderNews(); });
 $('news-q').oninput = renderNews;
 setInterval(() => { const v = document.documentElement.dataset.view; if (v === 'v-cal' || v === 'v-sum') loadCal(); if (v === 'v-news') loadNews(); }, 120000);
+
+// ===================== аналитика =====================
+let ANA = null, ANA_H = 'h24';
+const pct = (v) => v == null ? '—' : `<span class="${v > 0 ? 'up' : v < 0 ? 'dn' : 'muted'}">${v > 0 ? '+' : ''}${v.toFixed(2)}%</span>`;
+function anaTable(rows, title){
+  if (!rows || !rows.length) return `<tr><td class="empty">${title}: данных пока нет — идеи копятся, первые результаты через сутки.</td></tr>`;
+  return `<tr><th>${title}</th><th class="n">идей</th><th class="n">в плюс</th><th class="n">средн.</th><th class="n">сверх BTC</th><th class="n">t</th><th class="n">1-я / 2-я половина</th><th>вывод</th></tr>` +
+    rows.map(r => `<tr><td>${esc(r.key)}</td><td class="n">${r.n}</td><td class="n">${r.wr == null ? '—' : r.wr + '%'}</td><td class="n">${pct(r.avg)}</td>
+      <td class="n">${pct(r.avg_ex)}</td><td class="n">${r.t == null ? '—' : r.t}</td><td class="n">${pct(r.half_a)} / ${pct(r.half_b)}</td>
+      <td class="v"><i class="lvl ${r.level}"></i>${r.verdict}</td></tr>`).join('');
+}
+function renderAna(){
+  if (!ANA) return;
+  const A = ANA[ANA_H] || {};
+  $('ana-ts').textContent = ANA.ts ? `идей собрано ${ANA.total || 0}, с результатом за сутки ${ANA.done24 || 0} · обновлено ${fmtT(ANA.ts * 1000)}` : 'сбор идей только начался';
+  const all = [...(A.sources || []), ...(A.direction || []), ...(A.regime || []), ...(A.hour || [])];
+  const recs = all.filter(r => r.level === 'ok' || r.level === 'bad');
+  const cal = (ANA.calibration || []).filter(c => c.level === 'bad' || c.level === 'warn');
+  $('ana-recs').innerHTML = (recs.length || cal.length)
+    ? recs.map(r => `<div class="panel rec ${r.level}"><i></i><div><b>${esc(r.key)}</b><span>${r.verdict}: ${r.n} идей, в среднем ${r.avg_ex > 0 ? '+' : ''}${r.avg_ex}% сверх BTC, обе половины истории ${r.level === 'ok' ? 'в плюсе' : 'в минусе'}.</span></div></div>`).join('')
+      + cal.map(c => `<div class="panel rec ${c.level}"><i></i><div><b>${esc(c.name)}</b><span>${c.verdict}</span></div></div>`).join('')
+    : '<div class="panel rec wait"><i></i><div><b>Пока без рекомендаций</b><span>Нужно хотя бы 30 оценённых идей на источник и согласие двух половин истории — тогда появятся выводы «работает» или «систематически против». Это займёт от нескольких дней до пары недель.</span></div></div>';
+  $('ana-src').innerHTML = anaTable([...(A.sources || []), ...(A.direction || [])], 'Источник');
+  $('ana-reg').innerHTML = anaTable([...(A.regime || []), ...(A.hour || [])], 'Условие');
+  $('ana-cal').innerHTML = (ANA.calibration || []).map(c => `<div class="panel ccard"><div class="nm"><i class="lvl ${c.level}"></i>${esc(c.name)}</div>
+    <div class="mt"><span>сделок <b>${c.n}</b></span><span>PF посл. 30 <b>${c.pf30 == null ? '—' : c.pf30}</b>${c.ref_pf ? ' / ' + c.ref_pf : ''}</span>
+    <span>WR <b>${c.wr == null ? '—' : c.wr + '%'}</b>${c.ref_wr ? ' / ' + c.ref_wr + '%' : ''}</span><span>серия минусов <b>${c.streak}</b>${c.exp_streak ? ' / до ~' + Math.round(c.exp_streak) : ''}</span></div>
+    <div class="vd">${c.verdict}</div></div>`).join('');
+  const rec = ANA.recent || [];
+  $('ana-ideas').innerHTML = rec.length ? rec.map(i => { const r = i.res || {}, f = (h) => r[h] ? pct(r[h][1] * 100) : '<span class="muted">…</span>';
+    return `<div class="idea"><span class="muted">${fmtT(i.t * 1000)}</span><span>${esc(i.src)}${i.who ? ' · ' + esc(i.who) : ''}</span>
+      <span><b class="sym">${esc((i.sym || '').replace('USDT', ''))}</b> <span class="${i.side > 0 ? 'side-buy' : 'side-sell'}">${i.side > 0 ? 'лонг' : 'шорт'}</span></span>
+      <span class="ttl">${i.link ? `<a href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.title || 'ссылка')}</a>` : esc(i.title || '')}</span>
+      <span class="r hz4">${f('4')}</span><span class="r">${f('24')}</span><span class="r">${f('72')}</span></div>`; }).join('')
+    : '<div class="empty">Идей пока нет.</div>';
+}
+async function loadAna(){ try { ANA = await api('/api/analytics'); } catch(e) { return; } renderAna(); }
+document.querySelectorAll('#ana-h button').forEach(b => b.onclick = () => { document.querySelectorAll('#ana-h button').forEach(x => x.classList.remove('act')); b.classList.add('act'); ANA_H = b.dataset.h; renderAna(); });
+setInterval(() => { if (document.documentElement.dataset.view === 'v-ana') loadAna(); }, 300000);
 
 // ---------- старт ----------
 applyChartTheme(); syncCsv(); renderSlots();

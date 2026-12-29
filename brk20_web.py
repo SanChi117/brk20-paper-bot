@@ -842,6 +842,50 @@ def news_view():
     return {'ts': d.get('ts'), 'items': out}
 
 
+ANA_F = os.path.join(DIR, 'analytics.json')
+
+
+def calibration():
+    """Форма каждого слота против его бэктеста: PF последних 30 сделок, текущая серия убытков против ожидаемой."""
+    import math
+    out = []
+    names = {x['id']: x['name'] for x in STRATEGIES}
+    for k, cfg in LIVE.items():
+        st = load_state(cfg['state']) or {}
+        t = [x for x in st.get('trades', []) if x.get('out') != 'manual']
+        n = len(t); ref = BT_REF.get(k, {})
+        last = t[-30:]
+        gw = sum(x['r_usd'] for x in last if x['r_usd'] > 0); gl = -sum(x['r_usd'] for x in last if x['r_usd'] < 0)
+        pf30 = round(gw / gl, 2) if gl > 0 else None
+        wr_live = sum(1 for x in t if x['r_usd'] > 0) / n if n else None
+        p = (ref.get('wr') or (wr_live * 100 if wr_live is not None else 50)) / 100
+        exp_streak = round(math.log(max(n, 2)) / -math.log(max(1e-6, 1 - p)), 1) if 0 < p < 1 else None
+        streak = 0
+        for x in reversed(t):
+            if x['r_usd'] < 0:
+                streak += 1
+            else:
+                break
+        if n < 20:
+            v, lvl = f'мало сделок ({n}/20) — форму оценим позже', 'wait'
+        elif exp_streak and streak > 1.5 * exp_streak + 1:
+            v, lvl = f'серия убытков {streak} при ожидаемой до ~{exp_streak:.0f} — вышла за рамки истории', 'bad'
+        elif ref.get('pf') and pf30 is not None and pf30 < 0.6 * ref['pf'] and pf30 < 1:
+            v, lvl = f'последние 30 сделок PF {pf30} против {ref["pf"]} на истории — просела, наблюдать', 'warn'
+        else:
+            v, lvl = 'форма в пределах истории', 'ok'
+        out.append({'id': k, 'name': names.get(k, k), 'n': n, 'pf30': pf30, 'ref_pf': ref.get('pf'),
+                    'wr': round(wr_live * 100, 1) if wr_live is not None else None, 'ref_wr': ref.get('wr'),
+                    'streak': streak, 'exp_streak': exp_streak, 'verdict': v, 'level': lvl})
+    return out
+
+
+def analytics_view():
+    d = load_json(ANA_F, {})
+    d['calibration'] = calibration()
+    return d
+
+
 def queue_control(body):
     strat = body.get('strat', 'brk20')
     if strat not in LIVE:
@@ -952,6 +996,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, json.dumps(calendar_view(), ensure_ascii=False))
         elif u.path == '/api/news':
             self._send(200, json.dumps(news_view(), ensure_ascii=False))
+        elif u.path == '/api/analytics':
+            self._send(200, json.dumps(analytics_view(), ensure_ascii=False))
         elif u.path == '/api/summary':
             self._send(200, json.dumps(summary(), ensure_ascii=False))
         elif u.path == '/api/tgexports':
