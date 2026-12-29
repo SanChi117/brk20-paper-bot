@@ -25,6 +25,53 @@
     --green:#0b9a64; --red:#d9304a; --blue:#2c66d8; --amber:#c88a00; --violet:#6f46e0; --accent:#c88a00;
     --grid:#eef1f5; --input:#f5f7fa; --shadow:0 10px 30px rgba(20,30,50,.12);
   }
+  /* ================= тема «Аврора» ================= */
+  body.theme-aurora {
+    --bg:#07080f; --panel:#0e1020; --panel2:#0b0d1a; --raise:#161a30; --border:#1c2140; --border2:#2b3160;
+    --txt:#eef0ff; --dim:#8b90b8; --dim2:#5c618a;
+    --green:#2ee6a6; --red:#ff5c7a; --blue:#7c6cff; --amber:#ffc24b; --violet:#b07cff; --accent:#38e1ff;
+    --grid:#121530; --input:#0a0c19; --shadow:0 12px 40px rgba(0,0,0,.6);
+    background:
+      radial-gradient(1200px 600px at 8% -10%, rgba(124,108,255,.20), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(56,225,255,.12), transparent 60%),
+      radial-gradient(900px 700px at 60% 120%, rgba(46,230,166,.08), transparent 60%), #07080f;
+  }
+  body.theme-aurora header, body.theme-aurora #kpi {
+    background:linear-gradient(180deg, rgba(20,23,48,.85), rgba(14,16,32,.65)); backdrop-filter:blur(14px);
+    border-bottom-color:rgba(124,108,255,.18);
+  }
+  body.theme-aurora .brand { font-size:14px; letter-spacing:2.5px; }
+  body.theme-aurora .brand i { background:conic-gradient(from 200deg, #38e1ff, #7c6cff, #ff5c7a, #ffc24b, #38e1ff);
+    color:#07080f; border-radius:8px; box-shadow:0 0 18px rgba(124,108,255,.55); }
+  body.theme-aurora .panel, body.theme-aurora .card {
+    background:linear-gradient(180deg, rgba(18,21,42,.92), rgba(12,14,28,.92)); border-color:rgba(124,108,255,.16);
+    border-radius:14px; box-shadow:0 1px 0 rgba(255,255,255,.04) inset, 0 10px 30px rgba(0,0,0,.35);
+  }
+  body.theme-aurora .ph { color:#a7acd6; letter-spacing:1px; }
+  body.theme-aurora .slot { border-radius:12px; background:rgba(14,16,32,.7); border-color:rgba(124,108,255,.14); }
+  body.theme-aurora .slot:hover { border-color:rgba(56,225,255,.35); }
+  body.theme-aurora .slot.cur { border-color:rgba(56,225,255,.7); background:linear-gradient(135deg, rgba(56,225,255,.14), rgba(124,108,255,.14));
+    box-shadow:0 0 0 1px rgba(56,225,255,.25), 0 0 24px rgba(56,225,255,.18); }
+  body.theme-aurora .dot.on { box-shadow:0 0 10px var(--green); }
+  body.theme-aurora .up, body.theme-aurora .pos-r { text-shadow:0 0 12px rgba(46,230,166,.35); }
+  body.theme-aurora .dn, body.theme-aurora .neg-r { text-shadow:0 0 12px rgba(255,92,122,.3); }
+  body.theme-aurora .k b { font-size:15px; }
+  body.theme-aurora header nav, body.theme-aurora .seg { background:rgba(10,12,25,.7); border-color:rgba(124,108,255,.18); border-radius:10px; }
+  body.theme-aurora header nav button.cur, body.theme-aurora .seg button.act { background:linear-gradient(135deg, #2a2f63, #1d2b4a); color:#fff; }
+  body.theme-aurora .tabs button.cur { border-bottom-color:transparent; background:linear-gradient(0deg, rgba(56,225,255,.16), transparent 70%);
+    box-shadow:inset 0 -2px 0 var(--accent); }
+  body.theme-aurora button.go { background:linear-gradient(135deg, #7c6cff, #38e1ff); border:none; color:#07080f; }
+  body.theme-aurora .buy { background:linear-gradient(135deg, #2ee6a6, #1fc28a) !important; box-shadow:0 6px 20px rgba(46,230,166,.25); }
+  body.theme-aurora .sell { background:linear-gradient(135deg, #ff5c7a, #e8435f) !important; box-shadow:0 6px 20px rgba(255,92,122,.25); }
+  body.theme-aurora .badge { border:1px solid currentColor; background:transparent; }
+  body.theme-aurora .qitem.sel { background:linear-gradient(90deg, rgba(56,225,255,.12), transparent); }
+  body.theme-aurora th { background:#0e1020; }
+  body.theme-aurora ::-webkit-scrollbar-thumb { background:linear-gradient(#7c6cff, #38e1ff); }
+  body.theme-aurora header { position:relative; }
+  body.theme-aurora header::after { content:""; position:absolute; left:0; right:0; bottom:-1px; height:2px; opacity:.8;
+    background:linear-gradient(90deg, transparent, #7c6cff, #38e1ff, #2ee6a6, #ff5c7a, transparent); background-size:200% 100%;
+    animation:aurora-flow 12s linear infinite; }
+  @keyframes aurora-flow { from { background-position:0% 0; } to { background-position:200% 0; } }
   * { box-sizing:border-box; margin:0; }
   html, body { height:100%; }
   body { background:var(--bg); color:var(--txt); font:12px/1.45 Inter,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;
@@ -263,6 +310,7 @@
     <option value="theme-dark">Тёмная</option>
     <option value="theme-mid">Полуночная</option>
     <option value="theme-light">Светлая</option>
+    <option value="theme-aurora">Аврора</option>
   </select>
   <span id="h-ts"></span>
 </header>
