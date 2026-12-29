@@ -706,6 +706,93 @@ def overview():
                   'pos': len(st.get('positions', [])), 'paused': st.get('paused', False)}
     return out
 
+STATUS_OF = {'brk20': os.path.join(DIR, 'status.txt')}
+STALE_MIN = 20          # статус не обновлялся дольше — бот, скорее всего, завис или остановлен
+
+
+def _status_age_min(k):
+    f = STATUS_OF.get(k) or os.path.join(DIR, f'status_{k}.txt')
+    try:
+        return round((time.time() - os.path.getmtime(f)) / 60, 1)
+    except Exception:
+        return None
+
+
+def _tg_login_lost():
+    """Последняя запись о входе в Telegram в журналах слотов 5–6: потерян ли вход после последнего старта."""
+    for k in COPY_SLOTS:
+        try:
+            with open(LIVE[k]['journal']) as f:
+                tail = f.readlines()[-200:]
+        except Exception:
+            continue
+        lost = start = -1
+        for i, line in enumerate(tail):
+            if 'нет входа в Telegram' in line:
+                lost = i
+            if 'стартовал' in line:
+                start = i
+        if lost > start:
+            return tail[lost].split(' | ')[0]
+    return None
+
+
+def summary():
+    """Главный экран «Сводка»: все слоты, тревоги, последние сделки."""
+    now_ms = int(time.time() * 1000)
+    day0 = now_ms // 86400000 * 86400000
+    names = {x['id']: x for x in STRATEGIES}
+    slots, alerts, recent = [], [], []
+    for k, cfg in LIVE.items():
+        st = load_state(cfg['state'])
+        meta = names.get(k, {})
+        age = _status_age_min(k)
+        item = {'id': k, 'name': meta.get('name', k), 'kind': meta.get('kind', ''), 'eq0': cfg['eq0'], 'side': cfg['side'],
+                'age_min': age, 'live': st is not None}
+        if st is None:
+            item.update({'eq': cfg['eq0'], 'n': 0, 'pos': 0, 'curve': [cfg['eq0']], 'today': 0.0, 'week': 0.0,
+                         'pf': None, 'wr': None, 'level': 'wait', 'verdict': 'не запущен'})
+            alerts.append({'lvl': 'bad', 'slot': k, 'text': f"{item['name']}: бот не запущен (нет файла состояния)"})
+            slots.append(item); continue
+        trs = [t for t in st.get('trades', []) if t.get('out') != 'manual']
+        allt = st.get('trades', [])
+        eq = cfg['eq0']; curve = [eq]
+        for t in allt:
+            eq += t['r_usd']; curve.append(round(eq, 2))
+        if len(curve) > 160:
+            step = len(curve) / 160
+            curve = [curve[int(i * step)] for i in range(160)] + [curve[-1]]
+        par = parity(k, allt)
+        item.update({'eq': round(st.get('eq', cfg['eq0']), 2), 'n': len(trs), 'pos': len(st.get('positions', [])),
+                     'paused': st.get('paused', False), 'curve': curve,
+                     'today': round(sum(t['r_usd'] for t in allt if (t.get('exit_t') or 0) >= day0), 2),
+                     'week': round(sum(t['r_usd'] for t in allt if (t.get('exit_t') or 0) >= now_ms - 7 * 86400000), 2),
+                     'pf': par['live']['pf'], 'wr': par['live']['wr'], 'ref_pf': par['ref'].get('pf'),
+                     'level': par['level'], 'verdict': par['verdict'], 'started': st.get('started')})
+        slots.append(item)
+        if age is not None and age > STALE_MIN:
+            alerts.append({'lvl': 'bad', 'slot': k,
+                           'text': f"{item['name']}: бот не обновлялся {int(age)} мин — возможно, остановлен"})
+        if st.get('paused'):
+            alerts.append({'lvl': 'warn', 'slot': k, 'text': f"{item['name']}: на паузе — новые входы заморожены"})
+        if par['level'] == 'bad' and len(trs) >= 20:
+            alerts.append({'lvl': 'warn', 'slot': k, 'text': f"{item['name']}: {par['verdict']}"})
+        for t in allt[-15:]:
+            recent.append({'slot': k, 'name': item['name'], 'sym': t.get('sym'), 'side': t.get('side'),
+                           'r_usd': round(t['r_usd'], 2), 'out': t.get('out'), 't': t.get('exit_t')})
+    lost = _tg_login_lost()
+    if lost:
+        alerts.insert(0, {'lvl': 'bad', 'slot': 'slot5',
+                          'text': f'Нет входа в Telegram с {lost} — слоты CryptoX не видят сигналы. '
+                                  'Починка: cd /root/brk20 && bash tg.sh'})
+    recent.sort(key=lambda x: x['t'] or 0, reverse=True)
+    tot0 = sum(x['eq0'] for x in slots); tot = sum(x['eq'] for x in slots)
+    return {'ts': now_ms, 'slots': slots, 'alerts': alerts, 'recent': recent[:14],
+            'total': {'eq0': round(tot0, 2), 'eq': round(tot, 2), 'pnl': round(tot - tot0, 2),
+                      'today': round(sum(x['today'] for x in slots), 2), 'week': round(sum(x['week'] for x in slots), 2),
+                      'pos': sum(x['pos'] for x in slots), 'n': sum(x['n'] for x in slots)}}
+
+
 def queue_control(body):
     strat = body.get('strat', 'brk20')
     if strat not in LIVE:
@@ -812,6 +899,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, json.dumps({'rows': quotes(q.get('strat', ['brk20'])[0])}))
         elif u.path == '/api/overview':
             self._send(200, json.dumps(overview()))
+        elif u.path == '/api/summary':
+            self._send(200, json.dumps(summary(), ensure_ascii=False))
         elif u.path == '/api/tgexports':
             d = os.path.join(DIR, 'tg_exports')
             files = sorted(os.listdir(d)) if os.path.isdir(d) else []
