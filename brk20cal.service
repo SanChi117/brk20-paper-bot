@@ -1,0 +1,16 @@
+[Unit]
+Description=Calendar and news collector for the web terminal
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/brk20
+ExecStart=/usr/bin/python3 /root/brk20/brk20cal.py
+Restart=always
+RestartSec=30
+StandardOutput=append:/root/brk20/stdout_cal.log
+StandardError=append:/root/brk20/stdout_cal.log
+
+[Install]
+WantedBy=multi-user.target

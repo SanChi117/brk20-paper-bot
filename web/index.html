@@ -165,6 +165,41 @@
   #petmini { position:fixed; right:14px; bottom:14px; z-index:30; transform:scale(.45); transform-origin:bottom right; cursor:pointer; opacity:.92; }
   html[data-view="v-sum"] #petmini, html.nopet #petmini { display:none; }
 
+
+  /* календарь и новости */
+  .fbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px; }
+  .fbar .seg button { padding:5px 11px; }
+  .fbar label { display:flex; gap:6px; align-items:center; color:var(--dim); cursor:pointer; }
+  .fbar input[type=search] { min-width:200px; }
+  .cal-day { margin-bottom:16px; }
+  .cal-dh { display:flex; align-items:baseline; gap:10px; margin:0 2px 8px; }
+  .cal-dh b { font-size:15px; } .cal-dh span { color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:.8px; }
+  .cal-dh.today b { color:var(--accent); }
+  .ev { display:grid; grid-template-columns:56px 110px minmax(0,1fr) auto; gap:12px; align-items:center; padding:10px 14px;
+        border-bottom:1px solid var(--border); }
+  .ev:last-child { border-bottom:none; } .ev.past { opacity:.45; }
+  .ev .tm { color:var(--dim); font-size:12px; font-variant-numeric:tabular-nums; }
+  .ev .tt { min-width:0; } .ev .tt a { color:inherit; text-decoration:none; } .ev .tt a:hover { color:var(--accent); }
+  .ev .sub { margin-top:2px; }
+  .etype { padding:2px 9px; border-radius:10px; font-size:10px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; text-align:center; }
+  .et-unlock { background:color-mix(in srgb, var(--violet) 18%, transparent); color:var(--violet); }
+  .et-listing, .et-listing_news { background:color-mix(in srgb, var(--green) 15%, transparent); color:var(--green); }
+  .et-delisting, .et-delisting_news { background:color-mix(in srgb, var(--red) 15%, transparent); color:var(--red); }
+  .et-macro { background:color-mix(in srgb, var(--amber) 16%, transparent); color:var(--amber); }
+  .ours { padding:2px 8px; border-radius:10px; font-size:10px; font-weight:700; white-space:nowrap; }
+  .ours.pos { background:var(--accent); color:#06121a; } .ours.pool { border:1px solid var(--accent); color:var(--accent); }
+  .news { display:flex; flex-direction:column; }
+  .ni { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; padding:12px 16px; border-bottom:1px solid var(--border); }
+  .ni:last-child { border-bottom:none; }
+  .ni a { color:var(--txt); text-decoration:none; font-size:14px; font-weight:600; line-height:1.4; } .ni a:hover { color:var(--accent); }
+  .ni .meta { grid-column:1 / -1; display:flex; gap:8px; align-items:center; color:var(--dim); font-size:11px; flex-wrap:wrap; }
+  .ni .cc { padding:1px 7px; border-radius:6px; background:var(--raise); color:var(--txt); font-size:10px; font-weight:700; }
+  .upnext .ev { grid-template-columns:90px 100px minmax(0,1fr) auto; }
+  @media (max-width: 860px) {
+    .ev, .upnext .ev { grid-template-columns:48px minmax(0,1fr); } .ev .etype { grid-column:2; justify-self:start; } .ev .tt { grid-column:1 / -1; }
+    .ev .ours { grid-column:1 / -1; justify-self:start; } .fbar input[type=search] { min-width:0; flex:1; }
+  }
+
   /* талисман пока скрыт — вернём новым */
   .pet-box, #petmini, #btn-pet { display:none !important; } .sum-hero { grid-template-columns:1fr; }
 
@@ -419,8 +454,8 @@
   <button data-go="v-term"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M8 15l3-4 3 2 5-6"/></svg>Терминал</button>
   <button data-go="v-trades"><svg viewBox="0 0 24 24"><path d="M6 4h9l3 3v13H6z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg>Журнал</button>
   <button data-go="v-strat"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></svg>Стратегии</button>
-  <button data-go="v-cal" class="soon"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Календарь</button>
-  <button data-go="v-news" class="soon"><svg viewBox="0 0 24 24"><path d="M5 5h11v14H7a2 2 0 0 1-2-2z"/><path d="M16 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/></svg>Новости</button>
+  <button data-go="v-cal"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Календарь</button>
+  <button data-go="v-news"><svg viewBox="0 0 24 24"><path d="M5 5h11v14H7a2 2 0 0 1-2-2z"/><path d="M16 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/></svg>Новости</button>
   <button data-go="v-ana" class="soon"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-3 11v3h6v-3a6 6 0 0 0-3-11z"/><path d="M10 21h4"/></svg>Аналитика</button>
   <span class="sp"></span>
   <button class="opt" id="btn-pet" title="Показать или скрыть талисман"><svg viewBox="0 0 24 24"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/></svg>Искра</button>
@@ -486,24 +521,31 @@
   </div>
   <div class="sec-h">Состояние</div>
   <div class="alerts" id="s-alerts"></div>
+  <div class="sec-h">Ближайшие события</div>
+  <div class="panel upnext" id="s-next"></div>
   <div class="sec-h">Слоты</div>
   <div class="scards" id="s-cards"></div>
   <div class="sec-h">Последние сделки</div>
   <div class="panel feed" id="s-feed"></div>
 </div></div>
 
-<div class="view" id="v-cal"><div class="wrap"><div class="panel soon-card">
-  <h2>Календарь — скоро</h2>
-  <p>Что ждёт впереди, на одном экране:</p>
-  <ul><li>разлоки токенов (DeFiLlama) — те же, что ловит слот РАЗЛОКИ;</li>
-      <li>листинги и делистинги Binance;</li>
-      <li>макро: ставка ФРС, инфляция и рынок труда США;</li>
-      <li>пометка, какие монеты наших слотов затронет событие.</li></ul>
-</div></div></div>
-<div class="view" id="v-news"><div class="wrap"><div class="panel soon-card">
-  <h2>Новости — скоро</h2>
-  <p>Лента крипто-СМИ и объявлений бирж с фильтром по монетам, которые сейчас в позициях и в пулах слотов.</p>
-</div></div></div>
+<div class="view" id="v-cal"><div class="wrap">
+  <div class="fbar">
+    <div class="seg" id="cal-f"><button data-f="all" class="act">Все</button><button data-f="unlock">Разлоки</button>
+      <button data-f="listing">Листинги</button><button data-f="delisting">Делистинги</button><button data-f="macro">Макро США</button></div>
+    <label><input type="checkbox" id="cal-ours"> только наши монеты</label>
+    <span class="muted" id="cal-ts" style="margin-left:auto"></span>
+  </div>
+  <div id="cal-list"></div>
+</div></div>
+<div class="view" id="v-news"><div class="wrap">
+  <div class="fbar">
+    <div class="seg" id="news-f"><button data-f="all" class="act">Все</button><button data-f="ours">Наши монеты</button><button data-f="pos">В позициях</button></div>
+    <input type="search" id="news-q" placeholder="Поиск по заголовкам">
+    <span class="muted" id="news-ts" style="margin-left:auto"></span>
+  </div>
+  <div class="panel news" id="news-list"></div>
+</div></div>
 <div class="view" id="v-ana"><div class="wrap"><div class="panel soon-card">
   <h2>Аналитика — скоро</h2>
   <p>Торговые идеи из сообществ ложатся на реальный график, терминал сам отслеживает, чем они закончились, и копит статистику:
@@ -1589,7 +1631,9 @@ document.querySelectorAll('#side [data-go]').forEach(el => el.onclick = () => go
 function markSide(v){
   document.documentElement.dataset.view = v;
   document.querySelectorAll('#side button[data-go]').forEach(x => x.classList.toggle('cur', x.dataset.go === v));
-  if (v === 'v-sum') loadSummary();
+  if (v === 'v-sum') { loadSummary(); loadCal(); }
+  if (v === 'v-cal') loadCal();
+  if (v === 'v-news') loadNews();
 }
 
 function spark(curve, eq0){
@@ -1617,8 +1661,10 @@ async function loadSummary(){
   const bad = d.alerts.filter(a => a.lvl === 'bad').length;
   $('side-alerts').textContent = d.alerts.length; $('side-alerts').classList.toggle('on', d.alerts.length > 0);
   $('s-alerts').innerHTML = d.alerts.length
-    ? d.alerts.map(a => `<div class="alert ${a.lvl}" data-s="${a.slot}"><i></i><span>${a.text}</span></div>`).join('')
+    ? d.alerts.slice(0, 4).map(a => `<div class="alert ${a.lvl}" data-s="${a.slot}"><i></i><span>${a.text}</span></div>`).join('')
+      + (d.alerts.length > 4 ? `<div class="alert warn" onclick="this.outerHTML=window._moreAlerts"><i></i><span>ещё ${d.alerts.length - 4} — показать</span></div>` : '')
     : '<div class="alert ok"><i></i><span>Все боты на связи, тревог нет.</span></div>';
+  window._moreAlerts = d.alerts.slice(4).map(a => `<div class="alert ${a.lvl}"><i></i><span>${a.text}</span></div>`).join('');
   $('s-cards').innerHTML = d.slots.map(s => {
     const r = s.eq0 ? (s.eq / s.eq0 - 1) * 100 : 0;
     const age = s.age_min == null ? '' : s.age_min < 2 ? 'на связи' : `обновлён ${Math.round(s.age_min)} мин назад`;
@@ -1643,6 +1689,72 @@ async function loadSummary(){
   else if (T.today < 0) setMood('sad'); else setMood('calm');
 }
 setInterval(() => { if (document.documentElement.dataset.view === 'v-sum' || !document.documentElement.classList.contains('nopet')) loadSummary(); }, 30000);
+
+// ===================== календарь и новости =====================
+const ETYPE = {unlock:'разлок', listing:'листинг', delisting:'делистинг', listing_news:'Binance', delisting_news:'Binance', macro:'макро США'};
+const WD = ['вс','пн','вт','ср','чт','пт','сб'];
+const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+let CAL = null, CAL_F = 'all', NEWS = null, NEWS_F = 'all';
+function dayKey(ts){ const d = new Date(ts * 1000); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function dayLabel(ts){ const d = new Date(ts * 1000), n = new Date(); const t0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime();
+  const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - t0) / 86400000);
+  const nm = d.toLocaleDateString('ru-RU', {day:'numeric', month:'long'});
+  return [diff === 0 ? 'Сегодня' : diff === 1 ? 'Завтра' : diff === -1 ? 'Вчера' : nm, (diff >= -1 && diff <= 1 ? nm + ' · ' : '') + WD[d.getDay()], diff === 0]; }
+function evRow(e, withDate){
+  const d = new Date(e.t * 1000), now = Date.now() / 1000;
+  const allDay = e.type === 'unlock';
+  const tm = withDate ? d.toLocaleDateString('ru-RU', {day:'numeric', month:'short'}) + (allDay ? '' : ' ' + d.toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'}))
+                      : (allDay ? 'весь день' : d.toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'}));
+  let sub = '';
+  if (e.type === 'unlock') sub = `${e.insiders ? 'команда/инвесторы' : 'фонды/экосистема'}${e.sym ? ' · фьючерс ' + esc(e.sym) : ' · фьючерса на Binance нет'}`;
+  if (e.type === 'macro') sub = `${e.impact === 'high' ? 'высокая важность' : 'средняя важность'}${e.forecast ? ' · прогноз ' + esc(e.forecast) : ''}${e.previous ? ' · было ' + esc(e.previous) : ''}`;
+  const title = e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.title)}</a>` : esc(e.title);
+  const ours = e.ours ? `<span class="ours ${e.ours}">${e.ours === 'pos' ? 'в позиции' : 'наша монета'}</span>` : '<span></span>';
+  return `<div class="ev ${e.t < now - 3600 && !allDay ? 'past' : ''}"><span class="tm">${tm}</span><span class="etype et-${e.type}">${ETYPE[e.type] || e.type}</span>
+    <div class="tt">${title}${sub ? `<div class="sub">${sub}</div>` : ''}</div>${ours}</div>`;
+}
+function calFilter(e){
+  if ($('cal-ours').checked && !e.ours) return false;
+  if (CAL_F === 'all') return true;
+  if (CAL_F === 'listing') return e.type === 'listing' || e.type === 'listing_news';
+  if (CAL_F === 'delisting') return e.type === 'delisting' || e.type === 'delisting_news';
+  return e.type === CAL_F;
+}
+function renderCal(){
+  if (!CAL) return;
+  const ev = CAL.events.filter(calFilter);
+  $('cal-ts').textContent = CAL.ts ? 'обновлено ' + fmtT(CAL.ts * 1000) : 'данные ещё собираются (первый сбор ~10–20 мин)';
+  if (!ev.length) { $('cal-list').innerHTML = '<div class="panel empty">Событий по фильтру нет.</div>'; return; }
+  const groups = {}; ev.forEach(e => (groups[dayKey(e.t)] = groups[dayKey(e.t)] || []).push(e));
+  $('cal-list').innerHTML = Object.values(groups).map(g => { const [a, b, today] = dayLabel(g[0].t);
+    return `<div class="cal-day"><div class="cal-dh ${today ? 'today' : ''}"><b>${a}</b><span>${b} · событий ${g.length}</span></div>
+      <div class="panel">${g.map(e => evRow(e, false)).join('')}</div></div>`; }).join('');
+}
+async function loadCal(){ try { CAL = await api('/api/calendar'); } catch(e) { return; } renderCal(); renderUpNext(); }
+document.querySelectorAll('#cal-f button').forEach(b => b.onclick = () => { document.querySelectorAll('#cal-f button').forEach(x => x.classList.remove('act')); b.classList.add('act'); CAL_F = b.dataset.f; renderCal(); });
+$('cal-ours').onchange = renderCal;
+function renderUpNext(){
+  if (!CAL || !$('s-next')) return;
+  const now = Date.now() / 1000;
+  const ev = CAL.events.filter(e => e.t >= now - 3600 * 12 && e.t <= now + 3 * 86400 && (e.ours || e.type === 'macro' && e.impact === 'high' || e.type === 'listing' || e.type === 'delisting' || (e.type === 'unlock' && e.share >= 5)));
+  $('s-next').innerHTML = ev.length ? ev.slice(0, 8).map(e => evRow(e, true)).join('') + `<div class="empty" style="cursor:pointer;color:var(--accent)" onclick="goView('v-cal')">Весь календарь →</div>`
+                                    : '<div class="empty">На ближайшие 3 дня важных событий нет.</div>';
+}
+function ago(ts){ const m = Math.round((Date.now() / 1000 - ts) / 60); return m < 60 ? m + ' мин назад' : m < 1440 ? Math.round(m / 60) + ' ч назад' : Math.round(m / 1440) + ' дн. назад'; }
+function renderNews(){
+  if (!NEWS) return;
+  const q = $('news-q').value.trim().toLowerCase();
+  const it = NEWS.items.filter(n => (NEWS_F === 'all' || (NEWS_F === 'ours' && n.ours) || (NEWS_F === 'pos' && n.ours === 'pos')) && (!q || n.title.toLowerCase().includes(q)));
+  $('news-ts').textContent = NEWS.ts ? 'обновлено ' + fmtT(NEWS.ts * 1000) : 'лента ещё собирается';
+  $('news-list').innerHTML = it.length ? it.slice(0, 120).map(n => `<div class="ni"><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>
+      ${n.ours ? `<span class="ours ${n.ours}">${n.ours === 'pos' ? 'в позиции' : 'наша монета'}</span>` : '<span></span>'}
+      <div class="meta"><span>${esc(n.src)}</span><span>· ${ago(n.t)}</span>${n.coins.map(c => `<span class="cc">${esc(c)}</span>`).join('')}</div></div>`).join('')
+    : '<div class="empty">Новостей по фильтру нет.</div>';
+}
+async function loadNews(){ try { NEWS = await api('/api/news'); } catch(e) { return; } renderNews(); }
+document.querySelectorAll('#news-f button').forEach(b => b.onclick = () => { document.querySelectorAll('#news-f button').forEach(x => x.classList.remove('act')); b.classList.add('act'); NEWS_F = b.dataset.f; renderNews(); });
+$('news-q').oninput = renderNews;
+setInterval(() => { const v = document.documentElement.dataset.view; if (v === 'v-cal' || v === 'v-sum') loadCal(); if (v === 'v-news') loadNews(); }, 120000);
 
 // ---------- старт ----------
 applyChartTheme(); syncCsv(); renderSlots();

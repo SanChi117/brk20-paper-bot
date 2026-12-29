@@ -5,7 +5,7 @@
 # слоты стратегий (state изолирован per-стратегия), котировки пула 24ч,
 # постоянные стакан и лента сделок по выбранной монете.
 # Авторизация: токен в URL (?key=...). Только бумажный режим — ключей биржи нет.
-import json, os, time, csv, secrets
+import json, os, re, time, csv, secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 from datetime import datetime, timezone
@@ -793,6 +793,55 @@ def summary():
                       'pos': sum(x['pos'] for x in slots), 'n': sum(x['n'] for x in slots)}}
 
 
+CAL_F = os.path.join(DIR, 'calendar.json')
+NEWS_F = os.path.join(DIR, 'news.json')
+COIN_NAMES = {'BITCOIN': 'BTC', 'ETHEREUM': 'ETH', 'ETHER': 'ETH', 'SOLANA': 'SOL', 'RIPPLE': 'XRP', 'DOGECOIN': 'DOGE',
+              'CARDANO': 'ADA', 'AVALANCHE': 'AVAX', 'CHAINLINK': 'LINK', 'POLKADOT': 'DOT', 'LITECOIN': 'LTC', 'TRON': 'TRX',
+              'BINANCE': 'BNB', 'ARBITRUM': 'ARB', 'OPTIMISM': 'OP', 'APTOS': 'APT', 'SUI': 'SUI', 'TONCOIN': 'TON',
+              'NEAR': 'NEAR', 'COSMOS': 'ATOM', 'UNISWAP': 'UNI', 'AAVE': 'AAVE', 'HYPERLIQUID': 'HYPE', 'PEPE': 'PEPE'}
+
+
+def _base(sym):
+    b = (sym or '').replace('USDT', '').replace('USDC', '')
+    return b[4:] if b.startswith('1000') else b
+
+
+def our_coins():
+    """Монеты наших слотов: {тикер: 'pos'|'pool'} — 'pos', если сейчас в позиции у любого слота."""
+    out = {_base(s): 'pool' for s in allowed_syms()}
+    for k, cfg in LIVE.items():
+        st = load_state(cfg['state']) or {}
+        for p in st.get('positions', []):
+            out[_base(p.get('sym'))] = 'pos'
+    return out
+
+
+def calendar_view():
+    d = load_json(CAL_F, {'ts': None, 'events': []})
+    ours = our_coins(); now = time.time()
+    ev = []
+    for e in d.get('events', []):
+        if e.get('t', 0) < now - 2 * 86400:
+            continue
+        c = _base(e.get('sym') or '') or e.get('coin', '')
+        e = dict(e); e['ours'] = ours.get(c)
+        ev.append(e)
+    return {'ts': d.get('ts'), 'events': ev}
+
+
+def news_view():
+    d = load_json(NEWS_F, {'ts': None, 'items': []})
+    ours = our_coins(); tick = set(ours) | set(COIN_NAMES.values())
+    out = []
+    for it in d.get('items', []):
+        words = set(re.findall(r'[A-Za-z0-9]{2,12}', it.get('title', '')))
+        coins = {w for w in words if w.isupper() and w in tick} | {COIN_NAMES[w.upper()] for w in words if w.upper() in COIN_NAMES}
+        it = dict(it); it['coins'] = sorted(coins); it['ours'] = 'pos' if any(ours.get(c) == 'pos' for c in coins) else (
+            'pool' if any(c in ours for c in coins) else None)
+        out.append(it)
+    return {'ts': d.get('ts'), 'items': out}
+
+
 def queue_control(body):
     strat = body.get('strat', 'brk20')
     if strat not in LIVE:
@@ -899,6 +948,10 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, json.dumps({'rows': quotes(q.get('strat', ['brk20'])[0])}))
         elif u.path == '/api/overview':
             self._send(200, json.dumps(overview()))
+        elif u.path == '/api/calendar':
+            self._send(200, json.dumps(calendar_view(), ensure_ascii=False))
+        elif u.path == '/api/news':
+            self._send(200, json.dumps(news_view(), ensure_ascii=False))
         elif u.path == '/api/summary':
             self._send(200, json.dumps(summary(), ensure_ascii=False))
         elif u.path == '/api/tgexports':
